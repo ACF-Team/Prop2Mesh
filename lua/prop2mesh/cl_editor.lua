@@ -933,7 +933,13 @@ end
 
 local function attach(pathnode)
 	local filepath = pathnode.path
-	local filestr = file.Read(pathnode.path)
+	local filestr = file.Read(filepath, "DATA")
+
+	if not filestr then
+		chat.AddText(theme.colorText_kill, "can't read file!")
+		return
+	end
+
 	local filecrc = tostring(util.CRC(filestr)) .. (objImportUVs and "_uv" or "")
 
 	if not filecache_data[filecrc] then
@@ -1946,11 +1952,13 @@ function PANEL:OpenFileBrowser(title, folder, wildcards, attachmentNode, menuCal
 
 	local populate, root_folder
 	populate = function(node, root, filter, callback)
+		local _, folders = file.Find(string.format("%s/*", root), "DATA")
+		if not folders then return end
+
 		local node_folder = node:AddNode(root)
 		if not root_folder then
 			root_folder = node_folder
 		end
-		local files, folders = file.Find(string.format("%s/*", root), "DATA")
 		for k, v in pairs(folders) do
 			populate(node_folder, string.format("%s/%s", root, v), filter, callback)
 		end
@@ -1967,7 +1975,9 @@ function PANEL:OpenFileBrowser(title, folder, wildcards, attachmentNode, menuCal
 
 	populate(tree, folder, wildcards)
 
-	root_folder:ExpandTo(true)
+	if root_folder then
+		root_folder:ExpandTo(true)
+	end
 
 	return frame
 end
